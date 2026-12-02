@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>阿官3的阿孫貼圖相簿</title>
+<meta name="description" content="阿官3用 AI 為阿孫製作的 LINE 貼圖作品與創作心得，有靜態貼圖、全螢幕貼圖和心得。">
+<meta name="theme-color" content="#e3cfa8">
+<!-- 中文字型：連網時載入 Google Fonts，離線時自動改用下方的系統字型備援 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{
+  --paper:#f3e8d0; --kraft:#e3cfa8; --kraft-dark:#c9ae7c;
+  --card:#fffaf0; --card-2:#fff3d6;
+  --ink:#3b2a1a; --ink-soft:#5a4530;
+  --red:#b7311f; --blue:#244c9a; --tape:rgba(205,72,52,.55);
+  --shadow:0 6px 18px rgba(60,40,10,.28);
+  --font-hand:"LXGW WenKai TC","標楷體","DFKai-SB","BiauKai","Kaiti TC","KaiTi","Noto Serif TC",serif;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei","微軟正黑體","Heiti TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#262019; --kraft:#33291f; --kraft-dark:#4a3b2b;
+    --card:#3a3026; --card-2:#463a2d;
+    --ink:#f4e9d4; --ink-soft:#dccfb8;
+    --red:#ff9a88; --blue:#9bbcff; --tape:rgba(255,154,136,.45);
+    --shadow:0 6px 18px rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#262019; --kraft:#33291f; --kraft-dark:#4a3b2b;
+  --card:#3a3026; --card-2:#463a2d;
+  --ink:#f4e9d4; --ink-soft:#dccfb8;
+  --red:#ff9a88; --blue:#9bbcff; --tape:rgba(255,154,136,.45);
+  --shadow:0 6px 18px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html{font-size:20px;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: no-preference){ html{scroll-behavior:smooth} }
+body{
+  margin:0; font-family:var(--font-body); font-size:1rem; line-height:1.75; color:var(--ink);
+  background-color:var(--paper);
+  background-image:radial-gradient(rgba(120,90,40,.10) 1px, transparent 1.4px);
+  background-size:14px 14px;
+}
+img,canvas{max-width:100%;height:auto;display:block}
+a{color:var(--blue)}
+:focus-visible{outline:4px solid var(--blue);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ===== 固定在右上角的選單 ===== */
+.topbar{
+  position:fixed; inset:0 0 auto 0; z-index:50; height:72px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:0 12px 0 16px; background:var(--kraft); border-bottom:3px dashed var(--kraft-dark);
+}
+.topbar .brand{font-family:var(--font-hand);font-weight:700;font-size:1.15rem;margin:0;color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:56px; min-width:56px; padding:0 22px; font:inherit; font-weight:700; font-size:1rem;
+  color:var(--ink); background:var(--card); border:2.5px solid var(--ink); border-radius:30px;
+  cursor:pointer; text-decoration:none; box-shadow:0 3px 0 var(--ink);
+}
+.btn:hover{background:var(--card-2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.primary{background:var(--red);color:#fff;border-color:var(--ink)}
+:root[data-theme="dark"] .btn.primary{color:#2a1410}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .btn.primary{color:#2a1410} }
+.btn[aria-pressed="true"]{background:var(--blue);color:var(--paper)}
+.menu-btn svg{width:26px;height:26px}
+
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(20,12,4,.55);opacity:0;pointer-events:none}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed; top:0; right:0; bottom:0; z-index:70; width:min(88vw,360px);
+  background:var(--card); color:var(--ink); border-left:4px solid var(--ink);
+  padding:16px; display:flex; flex-direction:column; gap:12px; overflow-y:auto;
+  transform:translateX(105%); visibility:hidden;
+}
+.drawer.open{transform:none;visibility:visible}
+@media (prefers-reduced-motion: no-preference){
+  .scrim{transition:opacity .25s}
+  .drawer{transition:transform .28s ease, visibility 0s linear .28s}
+  .drawer.open{transition:transform .28s ease, visibility 0s}
+}
+.drawer h2{font-family:var(--font-hand);font-size:1.5rem;margin:4px 0 0}
+.drawer nav ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.drawer nav a{
+  display:flex;align-items:center;min-height:56px;padding:0 16px;border-radius:14px;
+  color:var(--ink);text-decoration:none;font-weight:700;border:2px solid transparent;background:var(--card-2);
+}
+.drawer nav a[aria-current="true"]{border-color:var(--red);background:var(--paper)}
+.drawer nav a:hover{border-color:var(--ink)}
+.drawer .theme-row{display:flex;gap:10px;flex-wrap:wrap}
+.drawer .theme-row .btn{flex:1 1 120px;padding:0 12px}
+.drawer .label{margin:8px 0 0;font-weight:700;color:var(--ink-soft)}
+
+/* ===== 相簿頁面 ===== */
+main{display:block}
+.page{max-width:980px;margin:0 auto;padding:96px 16px 40px;scroll-margin-top:0;min-height:100vh;min-height:100svh}
+.sheet{
+  position:relative; background:var(--card); border-radius:8px; box-shadow:var(--shadow);
+  padding:clamp(20px,4.5vw,44px); border:1px solid var(--kraft-dark);
+}
+.sheet::before,.sheet::after{
+  content:""; position:absolute; top:-14px; width:92px; height:30px; background:var(--tape);
+  transform:rotate(-4deg); border-radius:2px;
+}
+.sheet::before{left:24px}
+.sheet::after{right:24px;transform:rotate(5deg)}
+.page h2{font-family:var(--font-hand);font-size:clamp(1.8rem,6.5vw,2.6rem);line-height:1.3;margin:0 0 18px;color:var(--ink)}
+.page h3{font-family:var(--font-hand);font-size:1.5rem;margin:30px 0 8px;color:var(--red)}
+.fields{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.field{
+  background:var(--card-2); border-left:8px solid var(--red); border-radius:6px; padding:14px 18px;
+  font-size:1.2rem; line-height:1.6;
+}
+.field .k{font-weight:700;color:var(--blue)}
+.field .v{font-family:var(--font-hand);font-weight:700;font-size:1.3em}
+.deco{width:min(52%,230px);margin:22px auto 0;transform:rotate(-3deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.deco img{width:100%}
+.split{display:grid;gap:22px}
+@media (min-width:760px){ .split{grid-template-columns:1.4fr 1fr;align-items:center} .split .deco{margin:0 auto} }
+
+/* ===== 封面 ===== */
+.page.cover{display:flex;align-items:center;padding-top:96px}
+.cover .sheet{width:100%;text-align:center;background:var(--kraft);border:3px solid var(--kraft-dark);padding:clamp(24px,6vw,56px)}
+.cover .sheet::before,.cover .sheet::after{background:rgba(255,255,255,.55)}
+.cover h1{font-family:var(--font-hand);font-size:clamp(2.6rem,12vw,4.6rem);margin:6px 0 0;line-height:1.2;color:var(--ink)}
+.cover .sub{font-family:var(--font-hand);font-size:clamp(1.4rem,5vw,2rem);margin:0 0 16px;color:var(--ink-soft)}
+.cover-photo{width:min(78%,340px);margin:34px auto 22px;background:#fff;padding:12px 12px 16px;border-radius:4px;box-shadow:var(--shadow);transform:rotate(-3deg);position:relative}
+.cover-photo::before{content:"";position:absolute;top:-14px;left:50%;width:96px;height:28px;margin-left:-48px;background:var(--tape);transform:rotate(3deg)}
+.cover-photo .sprite{background:#fff}
+.quote{
+  display:inline-block;max-width:100%;font-family:var(--font-hand);font-weight:700;font-size:clamp(1.4rem,5.5vw,2.1rem);line-height:1.5;
+  background:var(--card);color:var(--ink);border:2.5px solid var(--ink);padding:10px 20px;border-radius:6px;transform:rotate(1.5deg);margin:6px 0 20px;
+  box-shadow:0 3px 0 var(--ink);
+}
+.hint{margin:16px 0 0;color:var(--ink-soft)}
+
+/* ===== 貼圖 ===== */
+.sticker-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:18px 12px}
+@media (min-width:640px){ .sticker-grid{grid-template-columns:repeat(3,1fr)} }
+@media (min-width:900px){ .sticker-grid{grid-template-columns:repeat(4,1fr)} }
+.sticker{margin:0;text-align:center}
+.sticker button.pic{
+  display:block;width:100%;padding:8px;background:#fff;border:0;border-radius:4px;cursor:pointer;
+  box-shadow:0 3px 10px rgba(60,40,10,.28);position:relative;transform:rotate(var(--tilt,0deg));
+}
+.sticker button.pic::before{content:"";position:absolute;top:-10px;left:50%;width:58px;height:20px;margin-left:-29px;background:var(--tape);transform:rotate(-3deg)}
+.sticker img{width:100%;aspect-ratio:370/320;object-fit:contain}
+.sticker figcaption{margin-top:10px;font-family:var(--font-hand);font-weight:700;font-size:1.15rem}
+@media (prefers-reduced-motion: no-preference){
+  .sticker button.pic{transition:transform .2s}
+  .sticker button.pic:hover{transform:rotate(0) scale(1.04)}
+}
+dialog{border:4px solid var(--ink);border-radius:12px;padding:16px;background:var(--card);color:var(--ink);max-width:min(92vw,560px);text-align:center}
+dialog::backdrop{background:rgba(20,12,4,.65)}
+dialog img{width:100%;background:#fff;border-radius:6px}
+dialog p{font-family:var(--font-hand);font-weight:700;font-size:1.4rem;margin:10px 0}
+
+/* ===== 全螢幕貼圖 ===== */
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 16px}
+.note{margin:0 0 16px;padding:10px 14px;border-radius:6px;background:var(--card-2);border:2px dashed var(--kraft-dark);font-size:.95rem}
+.note[hidden]{display:none}
+.full-grid{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:24px;grid-template-columns:1fr}
+@media (min-width:700px){ .full-grid{grid-template-columns:repeat(2,1fr)} }
+.card{background:var(--card-2);border:2px solid var(--kraft-dark);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card h3{margin:0;font-size:1.4rem;color:var(--ink)}
+.card .actions{display:flex;flex-wrap:wrap;gap:10px}
+.card .actions .btn{padding:0 18px;flex:1 1 120px}
+.sprite{position:relative;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.65);min-height:120px}
+.sprite canvas{width:100%;height:auto}
+.sprite .missing{padding:20px;text-align:center;color:var(--red);font-weight:700;word-break:break-all}
+.sheetimg{border-radius:6px;border:2px solid var(--kraft-dark);width:100%}
+.overview{margin:0}
+.overview .sprite{background:rgba(255,255,255,.65)}
+.overview figcaption{margin-top:8px;font-family:var(--font-hand);font-weight:700;font-size:1.2rem}
+.boom-stage{display:grid;gap:20px}
+@media (min-width:760px){ .boom-stage{grid-template-columns:1fr 1fr;align-items:start} }
+
+/* ===== 結尾與換頁 ===== */
+.finale{margin-top:28px;text-align:center}
+.pager{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:30px 0 0}
+.pager .btn{flex:1 1 150px;max-width:260px}
+footer{padding:28px 16px 48px;text-align:center;font-family:var(--font-hand);font-weight:700;color:var(--ink-soft)}
+noscript .sheet{margin:100px 16px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#cover">阿官3的貼圖相簿</a>
+  <button class="btn menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="drawer">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    <span>選單</span>
+  </button>
+</header>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="相簿目錄" aria-hidden="true">
+  <button class="btn" id="closeBtn" type="button">關閉</button>
+  <h2>相簿目錄</h2>
+  <nav aria-label="頁面目錄"><ol id="menuList"></ol></nav>
+  <p class="label">外觀</p>
+  <div class="theme-row">
+    <button class="btn" type="button" data-theme-btn="light" aria-pressed="false">明亮</button>
+    <button class="btn" type="button" data-theme-btn="dark" aria-pressed="false">深色</button>
+  </div>
+</aside>
+
+<main id="app">
+  <noscript><div class="sheet"><p>這個網站需要開啟 JavaScript 才能顯示內容。</p></div></noscript>
+</main>
+
+<footer>阿官3 的貼圖相簿</footer>
+
+<dialog id="lightbox" aria-label="貼圖放大檢視">
+  <img id="lbImg" alt="">
+  <p id="lbCap"></p>
+  <button class="btn" id="lbClose" type="button">關閉</button>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+
+/* =====================================================================
+   資料區（之後新增作品，只需要改這裡）
+   檔名全部沿用你上傳的原檔名，放在 assets/ 資料夾。
+   ===================================================================== */
+var ASSET = "assets/";
+
+/* 頁面順序（選單與換頁按鈕都依這個順序） */
+var PAGES = [
+  {id:"cover",  label:"封面"},
+  {id:"why",    label:"創作初心"},
+  {id:"how",    label:"創作歷程"},
+  {id:"static", label:"靜態貼圖"},
+  {id:"full",   label:"全螢幕貼圖"},
+  {id:"boom",   label:"炸裂中"},
+  {id:"growth", label:"學習與成長"},
+  {id:"share",  label:"分享與感動"}
+];
+
+/* 你的心得原文（一字不改，來自「原始填寫內容」） */
+var TEXT = {
+  main: "只有一個阿孫而已啊",
+  why: [
+    ["創作動機","只有一個阿孫而已啊"],
+    ["角色選擇","生活寄託"],
+    ["主題發想","他很可愛"],
+    ["創作期待","開心"]
+  ],
+  how: [
+    ["創作過程","靜態貼圖、動態貼圖、全螢幕貼圖。"],
+    ["挑戰突破","挫折、很好助手。"],
+    ["其他","挫折。"]
+  ],
+  boom: [["印象深刻","炸裂中。"]],
+  growth: [
+    ["技能成長","開機關機、快速完成。"],
+    ["思考改變","很神奇。"],
+    ["自我突破","開心。"],
+    ["未來應用","問股市名牌。"]
+  ],
+  share: [
+    ["作品分享","很厲害。"],
+    ["溫馨互動","沒。"],
+    ["情感連結","是。"],
+    ["創作體悟","科技的進步。"],
+    ["其他","自我喜悅。"]
+  ]
+};
+
+/* 靜態貼圖：file 是原檔名，text 是貼圖上的字 */
+var STATIC_GROUPS = [
+  {title:"打招呼與感謝", items:[
+    {file:"01.png", text:"早安"},
+    {file:"02.png", text:"謝謝您"},
+    {file:"03.png", text:"謝謝你"},
+    {file:"05.png", text:"抱抱"},
+    {file:"07.png", text:"等你喔"},
+    {file:"09.png", text:"路上小心"},
+    {file:"16.png", text:"先閃人"}
+  ]},
+  {title:"心情", items:[
+    {file:"10.png", text:"樂翻"},
+    {file:"15.png", text:"放輕鬆"},
+    {file:"08.png", text:"氣炸了"},
+    {file:"04.png", text:"撐不住了"},
+    {file:"12.png", text:"只能白眼"}
+  ]},
+  {title:"稱讚與日常", items:[
+    {file:"00___.png", text:"超棒的"},
+    {file:"14.png", text:"超棒的"},
+    {file:"11.png", text:"讚啦"},
+    {file:"13.png", text:"吃飽了"},
+    {file:"06.png", text:"回應一下吧"}
+  ]}
+];
+
+/* 全螢幕貼圖分鏡：每張都是 4 欄 × 3 列、共 12 格 */
+var FULL_ITEMS = [
+  {name:"愛你",           file:"preview_4.webp", alt:"男孩比愛心的全螢幕貼圖，愛心逐格增加"},
+  {name:"感恩",           file:"preview_2.webp", alt:"男孩抱著粉色花束的全螢幕貼圖，愛心與花朵逐格增加"},
+  {name:"中獎了",         file:"preview_3.webp", alt:"男孩舉拳、手拿中獎券的全螢幕貼圖，金幣與彩帶飛舞"},
+  {name:"平安喜樂",       file:"preview_7.webp", alt:"男孩雙手合十的全螢幕貼圖，有彩虹、白鴿與煙火"},
+  {name:"萬聖節快樂",     file:"preview.webp",   alt:"男孩戴巫師帽的全螢幕貼圖，有南瓜、鬼魂與蝙蝠"},
+  {name:"新年拜年（一）", file:"preview_6.webp", alt:"穿紅唐裝合掌拜年的全螢幕貼圖，有紅燈籠、紅包與元寶"},
+  {name:"新年拜年（二）", file:"preview_5.webp", alt:"穿紅唐裝合掌拜年的全螢幕貼圖，有燈籠、雲朵與元寶"}
+];
+var BOOM = {name:"炸裂中", file:"preview_1.webp", alt:"男孩舉拳大笑的全螢幕貼圖，後方有炸彈與爆炸特效"};
+
+/* 總覽圖：4 欄 × 2 列，炸裂中在第 2 列第 1 欄（列、欄從 0 開始） */
+var OVERVIEW = {file:"10000060172.png", cols:4, rows:2, alt:"八款貼圖總覽：新年快樂、愛你、中獎了、感恩、炸裂中、平安喜樂、萬聖節快樂、恭喜發財"};
+var BOOM_CELL = {row:1, col:0};
+
+/* 每頁旁邊的裝飾貼圖（只是裝飾） */
+var DECO = {
+  why:    {file:"05.png", alt:"男孩抱著小熊的貼圖，文字「抱抱」"},
+  how:    {file:"10.png", alt:"男孩開心舉手的貼圖，文字「樂翻」"},
+  growth: {file:"11.png", alt:"男孩比讚的貼圖，文字「讚啦」"},
+  share:  {file:"02.png", alt:"男孩抱著愛心的貼圖，文字「謝謝您」"}
+};
+
+/* =====================================================================
+   小工具
+   ===================================================================== */
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function h(tag, attrs){
+  var el = document.createElement(tag);
+  if (attrs) for (var k in attrs){
+    if (k === "text") el.textContent = attrs[k];
+    else if (attrs[k] !== null && attrs[k] !== undefined) el.setAttribute(k, attrs[k]);
+  }
+  for (var i = 2; i < arguments.length; i++){
+    var c = arguments[i];
+    if (c === null || c === undefined) continue;
+    el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  }
+  return el;
+}
+function $(id){ return document.getElementById(id); }
+
+/* =====================================================================
+   主題（明亮／深色）
+   ===================================================================== */
+var root = document.documentElement;
+function currentTheme(){
+  var t = root.getAttribute("data-theme");
+  if (t) return t;
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+}
+function applyTheme(t, save){
+  root.setAttribute("data-theme", t);
+  var btns = document.querySelectorAll("[data-theme-btn]");
+  for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-theme-btn") === t ? "true" : "false");
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", t === "dark" ? "#33291f" : "#e3cfa8");
+  if (save){ try{ localStorage.setItem("agu3-theme", t); }catch(e){} }
+}
+(function initTheme(){
+  var saved = null;
+  try{ saved = localStorage.getItem("agu3-theme"); }catch(e){}
+  applyTheme(saved === "dark" || saved === "light" ? saved : currentTheme(), false);
+  var btns = document.querySelectorAll("[data-theme-btn]");
+  for (var i = 0; i < btns.length; i++){
+    btns[i].addEventListener("click", function(){ applyTheme(this.getAttribute("data-theme-btn"), true); });
+  }
+})();
+
+/* =====================================================================
+   圖片載入、綠底處理（不改原圖，只在瀏覽器裡處理顯示）
+   ===================================================================== */
+var state = { useKey: true, keyFailed: false };
+var sprites = [];
+var imgCache = {};
+
+function loadImage(file){
+  if (imgCache[file]) return imgCache[file];
+  imgCache[file] = new Promise(function(resolve, reject){
+    var img = new Image();
+    img.onload = function(){
+      var raw = document.createElement("canvas");
+      raw.width = img.naturalWidth; raw.height = img.naturalHeight;
+      raw.getContext("2d").drawImage(img, 0, 0);
+      var keyed = document.createElement("canvas");
+      keyed.width = raw.width; keyed.height = raw.height;
+      var kctx = keyed.getContext("2d");
+      kctx.drawImage(img, 0, 0);
+      var ok = false;
+      try{
+        var d = kctx.getImageData(0, 0, keyed.width, keyed.height);
+        var p = d.data;
+        for (var i = 0; i < p.length; i += 4){
+          var r = p[i], g = p[i+1], b = p[i+2];
+          var m = r > b ? r : b;
+          var dom = g - m;               /* 綠色比其他顏色多多少 */
+          if (dom > 70){ p[i+3] = 0; }
+          else if (dom > 28){
+            p[i+3] = Math.round(255 * (70 - dom) / 42);
+            p[i+1] = m + 12;             /* 邊緣去綠 */
+          }
+        }
+        kctx.putImageData(d, 0, 0);
+        ok = true;
+      }catch(e){ ok = false; }
+      if (!ok) state.keyFailed = true;
+      resolve({img:img, raw:raw, keyed: ok ? keyed : null, w: raw.width, h: raw.height});
+    };
+    img.onerror = function(){ reject(new Error("missing " + file)); };
+    img.src = ASSET + file;
+  });
+  return imgCache[file];
+}
+
+/* 一個「從大圖裁出某格」的畫布；可選擇逐格播放 */
+function makeSprite(opts){
+  var box = h("div", {"class":"sprite", role:"img", "aria-label":opts.alt});
+  var s = { box:box, cv:null, data:null, opts:opts, frame: opts.startFrame || 0, playing:false, visible:false, last:0, btn:null };
+  loadImage(opts.file).then(function(data){
+    s.data = data;
+    var cw = Math.floor(data.w / opts.cols), ch = Math.floor(data.h / opts.rows);
+    var cv = h("canvas", {width:cw, height:ch, "aria-hidden":"true"});
+    s.cv = cv; s.cw = cw; s.ch = ch;
+    box.appendChild(cv);
+    draw(s);
+    refreshNote();
+  }).catch(function(){
+    box.appendChild(h("div", {"class":"missing", text:"找不到圖片：" + ASSET + opts.file}));
+  });
+  sprites.push(s);
+  return s;
+}
+function cellOf(s){
+  if (s.opts.frames){ var f = s.opts.frames; var idx = f[s.frame % f.length]; return {col: idx % s.opts.cols, row: Math.floor(idx / s.opts.cols)}; }
+  return {col: s.opts.col || 0, row: s.opts.row || 0};
+}
+function draw(s){
+  if (!s.data || !s.cv) return;
+  var c = cellOf(s);
+  var src = (state.useKey && s.data.keyed) ? s.data.keyed : s.data.raw;
+  var ctx = s.cv.getContext("2d");
+  ctx.clearRect(0, 0, s.cw, s.ch);
+  ctx.drawImage(src, c.col * s.cw, c.row * s.ch, s.cw, s.ch, 0, 0, s.cw, s.ch);
+}
+function redrawAll(){ for (var i = 0; i < sprites.length; i++) draw(sprites[i]); }
+
+var io = ("IntersectionObserver" in window) ? new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    for (var i = 0; i < sprites.length; i++) if (sprites[i].box === e.target) sprites[i].visible = e.isIntersecting;
+  });
+}, {rootMargin:"80px"}) : null;
+
+function watch(s){ if (io) io.observe(s.box); else s.visible = true; }
+
+function loop(t){
+  for (var i = 0; i < sprites.length; i++){
+    var s = sprites[i];
+    if (s.playing && s.visible && s.data && s.opts.frames && t - s.last > 1000 / (s.opts.fps || 8)){
+      s.frame = (s.frame + 1) % s.opts.frames.length; s.last = t; draw(s);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function setPlaying(s, on){
+  s.playing = on;
+  if (s.btn) s.btn.textContent = on ? "暫停" : "播放";
+}
+
+/* 綠底切換按鈕與提示 */
+var keyButtons = [];
+var notes = [];
+function keyBtnLabel(){ return state.useKey ? "顯示綠底原圖" : "去除綠底"; }
+function makeKeyButton(){
+  var b = h("button", {"class":"btn", type:"button", text:keyBtnLabel()});
+  b.addEventListener("click", function(){
+    state.useKey = !state.useKey;
+    for (var i = 0; i < keyButtons.length; i++) keyButtons[i].textContent = keyBtnLabel();
+    redrawAll();
+  });
+  keyButtons.push(b);
+  return b;
+}
+function makeNote(){
+  var n = h("p", {"class":"note", hidden:"hidden", text:"這個瀏覽方式無法自動去除綠底，所以先顯示綠底原圖。把網站放上 GitHub Pages 後通常就可以去除。"});
+  notes.push(n);
+  return n;
+}
+function refreshNote(){
+  for (var i = 0; i < notes.length; i++){
+    if (state.keyFailed) notes[i].removeAttribute("hidden"); else notes[i].setAttribute("hidden", "hidden");
+  }
+}
+
+/* 一張全螢幕貼圖卡片（播放、暫停、看分鏡） */
+function makeFullCard(item, tag){
+  var s = makeSprite({file:item.file, cols:4, rows:3, frames:[0,1,2,3,4,5,6,7,8,9,10,11], fps:8, startFrame:5, alt:item.alt});
+  watch(s);
+  setPlaying(s, !reduceMotion);
+  var playBtn = h("button", {"class":"btn primary", type:"button", text:s.playing ? "暫停" : "播放"});
+  s.btn = playBtn;
+  playBtn.addEventListener("click", function(){ setPlaying(s, !s.playing); });
+  var sheetImg = null;
+  var sheetBtn = h("button", {"class":"btn", type:"button", text:"看分鏡（12 格）", "aria-expanded":"false"});
+  var sheetWrap = h("div", {hidden:"hidden"});
+  sheetBtn.addEventListener("click", function(){
+    var open = sheetWrap.hasAttribute("hidden");
+    if (open){
+      if (!sheetImg){
+        sheetImg = h("img", {"class":"sheetimg", src:ASSET + item.file, alt:item.name + "：12 格分鏡原圖", loading:"lazy"});
+        sheetWrap.appendChild(sheetImg);
+      }
+      sheetWrap.removeAttribute("hidden");
+      setPlaying(s, false);
+    } else sheetWrap.setAttribute("hidden", "hidden");
+    sheetBtn.textContent = open ? "回到動畫" : "看分鏡（12 格）";
+    sheetBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    s.box.style.display = open ? "none" : "";
+  });
+  var head = h(tag || "h3", {text:item.name});
+  return h("li", {"class":"card"}, head, s.box, sheetWrap, h("div", {"class":"actions"}, playBtn, sheetBtn));
+}
+
+/* =====================================================================
+   頁面內容
+   ===================================================================== */
+function fieldList(rows){
+  var ul = h("ul", {"class":"fields"});
+  rows.forEach(function(r){
+    ul.appendChild(h("li", {"class":"field"},
+      h("span", {"class":"k", text:r[0]}), "：", h("span", {"class":"v", text:r[1]})));
+  });
+  return ul;
+}
+function decoFor(id){
+  var d = DECO[id]; if (!d) return null;
+  return h("div", {"class":"deco"}, h("img", {src:ASSET + d.file, alt:d.alt, width:370, height:320, loading:"lazy"}));
+}
+function pager(id){
+  var idx = PAGES.map(function(p){ return p.id; }).indexOf(id);
+  var box = h("div", {"class":"pager"});
+  if (idx > 0) box.appendChild(h("a", {"class":"btn", href:"#" + PAGES[idx-1].id, text:"上一頁"}));
+  if (idx > 1 || idx === PAGES.length - 1) box.appendChild(h("a", {"class":"btn", href:"#cover", text:"回封面"}));
+  if (idx < PAGES.length - 1) box.appendChild(h("a", {"class":"btn primary", href:"#" + PAGES[idx+1].id, text:"下一頁"}));
+  return box;
+}
+function page(id, title, children){
+  var sec = h("section", {"class":"page", id:id, "aria-labelledby":id + "-h"});
+  var sheet = h("div", {"class":"sheet"}, h("h2", {id:id + "-h", text:title}));
+  children.forEach(function(c){ if (c) sheet.appendChild(c); });
+  sheet.appendChild(pager(id));
+  sec.appendChild(sheet);
+  return sec;
+}
+function textPage(id, title, rows){
+  var deco = decoFor(id);
+  var body = deco ? h("div", {"class":"split"}, fieldList(rows), deco) : fieldList(rows);
+  return page(id, title, [body]);
+}
+
+function buildCover(){
+  var photo = makeSprite({file:OVERVIEW.file, cols:OVERVIEW.cols, rows:OVERVIEW.rows, row:BOOM_CELL.row, col:BOOM_CELL.col, alt:"炸裂中貼圖：男孩舉拳大笑，後方有爆炸特效"});
+  var sec = h("section", {"class":"page cover", id:"cover", "aria-labelledby":"cover-h"},
+    h("div", {"class":"sheet"},
+      h("p", {"class":"sub", text:"貼圖相簿"}),
+      h("h1", {id:"cover-h", text:"阿官3"}),
+      h("div", {"class":"cover-photo"}, photo.box),
+      h("p", {"class":"quote", text:TEXT.main}),
+      h("div", null, h("a", {"class":"btn primary", href:"#why", text:"翻開相簿"})),
+      h("p", {"class":"hint", text:"往下滑，或按「下一頁」繼續看"})
+    ));
+  return sec;
+}
+
+var lightbox, lbImg, lbCap, lastFocus;
+function openLightbox(file, text, alt){
+  if (!lightbox || typeof lightbox.showModal !== "function") return;
+  lbImg.src = ASSET + file; lbImg.alt = alt; lbCap.textContent = text;
+  lastFocus = document.activeElement;
+  lightbox.showModal();
+}
+
+function buildStatic(){
+  var kids = [];
+  var n = 0;
+  var tilts = [-2.5, 1.8, -1.2, 2.6, -2, 1.2, -1.6, 2.2];
+  STATIC_GROUPS.forEach(function(g){
+    kids.push(h("h3", {text:g.title}));
+    var ul = h("ul", {"class":"sticker-grid"});
+    g.items.forEach(function(it){
+      var alt = "Q 版男孩的貼圖，貼圖文字「" + it.text + "」";
+      var btn = h("button", {"class":"pic", type:"button", style:"--tilt:" + (reduceMotion ? 0 : tilts[n % tilts.length]) + "deg", "aria-label":"放大看「" + it.text + "」"},
+        h("img", {src:ASSET + it.file, alt:alt, width:370, height:320, loading:"lazy"}));
+      btn.addEventListener("click", function(){ openLightbox(it.file, it.text, alt); });
+      ul.appendChild(h("li", {"class":"sticker"}, h("figure", {"class":"sticker", style:"margin:0"}, btn, h("figcaption", {text:it.text}))));
+      n++;
+    });
+    kids.push(ul);
+  });
+  return page("static", "靜態貼圖", kids);
+}
+
+function buildFull(){
+  var overview = makeSprite({file:OVERVIEW.file, cols:1, rows:1, alt:OVERVIEW.alt});
+  var ovFig = h("figure", {"class":"overview"}, overview.box, h("figcaption", {text:"總覽圖（一張圖看 8 款）"}));
+  var grid = h("ul", {"class":"full-grid"});
+  FULL_ITEMS.forEach(function(it){ grid.appendChild(makeFullCard(it, "h3")); });
+  return page("full", "全螢幕貼圖", [
+    h("div", {"class":"tools"}, makeKeyButton()),
+    makeNote(),
+    ovFig,
+    grid
+  ]);
+}
+
+function buildBoom(){
+  var still = makeSprite({file:OVERVIEW.file, cols:OVERVIEW.cols, rows:OVERVIEW.rows, row:BOOM_CELL.row, col:BOOM_CELL.col, alt:"炸裂中貼圖：男孩舉拳大笑，後方有爆炸特效"});
+  var card = makeFullCard(BOOM, "h3");
+  card.style.listStyle = "none";
+  var list = h("ul", {"class":"full-grid", style:"grid-template-columns:1fr;margin:0"}, card);
+  return page("boom", "炸裂中", [
+    fieldList(TEXT.boom),
+    h("div", {"class":"tools", style:"margin-top:18px"}, makeKeyButton()),
+    makeNote(),
+    h("div", {"class":"boom-stage"}, h("div", null, still.box), list)
+  ]);
+}
+
+function buildShare(){
+  var sec = textPage("share", "分享與感動", TEXT.share);
+  var sheet = sec.querySelector(".sheet");
+  var pg = sheet.querySelector(".pager");
+  var fin = h("div", {"class":"finale"}, h("p", {"class":"quote", text:TEXT.main}));
+  sheet.insertBefore(fin, pg);
+  return sec;
+}
+
+/* 組裝 */
+var app = $("app");
+app.appendChild(buildCover());
+app.appendChild(textPage("why", "創作初心", TEXT.why));
+app.appendChild(textPage("how", "創作歷程", TEXT.how));
+app.appendChild(buildStatic());
+app.appendChild(buildFull());
+app.appendChild(buildBoom());
+app.appendChild(textPage("growth", "學習與成長", TEXT.growth));
+app.appendChild(buildShare());
+sprites.forEach(watch);
+/* 封面第一頁的 pager 不需要（封面有「翻開相簿」按鈕） */
+
+/* =====================================================================
+   選單
+   ===================================================================== */
+var menuBtn = $("menuBtn"), drawer = $("drawer"), scrim = $("scrim"), closeBtn = $("closeBtn");
+var list = $("menuList");
+PAGES.forEach(function(p){
+  list.appendChild(h("li", null, h("a", {href:"#" + p.id, "data-id":p.id, text:p.label})));
+});
+function openMenu(){
+  drawer.classList.add("open"); scrim.removeAttribute("hidden");
+  requestAnimationFrame(function(){ scrim.classList.add("open"); });
+  drawer.setAttribute("aria-hidden", "false"); menuBtn.setAttribute("aria-expanded", "true");
+  closeBtn.focus();
+}
+function closeMenu(){
+  drawer.classList.remove("open"); scrim.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true"); menuBtn.setAttribute("aria-expanded", "false");
+  setTimeout(function(){ if (!drawer.classList.contains("open")) scrim.setAttribute("hidden", "hidden"); }, 300);
+  menuBtn.focus();
+}
+menuBtn.addEventListener("click", function(){ drawer.classList.contains("open") ? closeMenu() : openMenu(); });
+closeBtn.addEventListener("click", closeMenu);
+scrim.addEventListener("click", closeMenu);
+list.addEventListener("click", function(e){ if (e.target.closest("a")){ drawer.classList.remove("open"); scrim.classList.remove("open"); drawer.setAttribute("aria-hidden","true"); menuBtn.setAttribute("aria-expanded","false"); scrim.setAttribute("hidden","hidden"); } });
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape" && drawer.classList.contains("open")) closeMenu();
+  /* 簡單的焦點圈住：選單開啟時，Tab 不會跑到背後的頁面 */
+  if (e.key === "Tab" && drawer.classList.contains("open")){
+    var f = drawer.querySelectorAll("a[href],button");
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+});
+
+/* 目前在哪一頁，選單裡標示出來 */
+if ("IntersectionObserver" in window){
+  var cur = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){
+        var links = list.querySelectorAll("a");
+        for (var i = 0; i < links.length; i++){
+          if (links[i].getAttribute("data-id") === e.target.id) links[i].setAttribute("aria-current", "true");
+          else links[i].removeAttribute("aria-current");
+        }
+      }
+    });
+  }, {rootMargin:"-40% 0px -55% 0px"});
+  PAGES.forEach(function(p){ var el = $(p.id); if (el) cur.observe(el); });
+}
+
+/* 貼圖放大視窗 */
+lightbox = $("lightbox"); lbImg = $("lbImg"); lbCap = $("lbCap");
+$("lbClose").addEventListener("click", function(){ lightbox.close(); });
+lightbox.addEventListener("click", function(e){ if (e.target === lightbox) lightbox.close(); });
+lightbox.addEventListener("close", function(){ if (lastFocus && lastFocus.focus) lastFocus.focus(); });
+
+})();
+</script>
+</body>
+</html>
